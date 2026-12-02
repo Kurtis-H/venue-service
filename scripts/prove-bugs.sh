@@ -27,7 +27,7 @@ for bug in zero-capacity city-case lost-update missing-404; do
   fi
   # shellcheck disable=SC2086
   if detail=$(python3 scripts/check_report.py service/target/surefire-reports ${API_BUGS[$bug]}); then
-    echo "| \`$bug\` | caught:${detail#*caught} |"
+    echo "| \`$bug\` | caught${detail#*caught} |"
   else
     echo "| \`$bug\` | **wrong tests failed** |"
     echo "$detail" >&2
@@ -46,7 +46,7 @@ if scripts/mvn-retry.sh -q -pl ui-tests test -Dui=true -Dbase.url=http://localho
   echo "| \`$UI_BUG\` | **missed**: every test passed |"
   failures=$((failures + 1))
 elif detail=$(python3 scripts/check_report.py ui-tests/target/surefire-reports "$UI_TEST"); then
-  echo "| \`$UI_BUG\` | caught:${detail#*caught} |"
+  echo "| \`$UI_BUG\` | caught${detail#*caught} |"
 else
   echo "| \`$UI_BUG\` | **wrong tests failed** |"
   echo "$detail" >&2

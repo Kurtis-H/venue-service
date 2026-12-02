@@ -38,6 +38,16 @@ Each bug is a mistake real services make, switched on with `APP_BUGS` ([`Bugs.ja
 | `missing-404` | An unknown id dereferences null: `500` instead of `404` | `anUnknownVenueIsNotFound` |
 | `unescaped-name` | The admin page renders names as HTML (stored XSS) | `aNameIsShownAsTextNotRunAsHtml` (Selenium) |
 
+From the first CI run: 32 unit and API tests and 3 UI tests pass, and each bug fails exactly its own tests:
+
+| Bug | Failed | Still passed |
+|---|---|---:|
+| `zero-capacity` | `anUpdateIsValidatedLikeACreate`, `zeroCapacityIsRejected` | 7 of 9 API tests |
+| `city-case` | `citySearchIgnoresCase` | 8 of 9 |
+| `lost-update` | `aStaleUpdateIsRejectedInsteadOfOverwritingANewerOne` | 8 of 9 |
+| `missing-404` | `anUnknownVenueIsNotFound` | 8 of 9 |
+| `unescaped-name` | `aNameIsShownAsTextNotRunAsHtml` | 2 of 3 UI tests |
+
 The database deliberately has no `CHECK` on capacity, so the service is the only guard, as with a real off-by-one that reaches production.
 
 ## Run it
