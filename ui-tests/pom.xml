@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>dev.kurtis</groupId>
+    <artifactId>venue-service-parent</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>venue-ui-tests</artifactId>
+  <name>venue-ui-tests</name>
+  <description>
+    Selenium WebDriver + TestNG suite for the admin page. It needs the service running, so it
+    is skipped unless -Dui=true:  mvn -pl ui-tests test -Dui=true -Dbase.url=http://localhost:8080
+  </description>
+
+  <properties>
+    <ui.skip>true</ui.skip>
+    <base.url>http://localhost:8080</base.url>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.seleniumhq.selenium</groupId>
+      <artifactId>selenium-java</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testng</groupId>
+      <artifactId>testng</artifactId>
+      <version>${testng.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <skipTests>${ui.skip}</skipTests>
+          <systemPropertyVariables>
+            <base.url>${base.url}</base.url>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <profile>
+      <id>run-ui</id>
+      <activation>
+        <property>
+          <name>ui</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <properties>
+        <ui.skip>false</ui.skip>
+      </properties>
+    </profile>
+  </profiles>
+</project>

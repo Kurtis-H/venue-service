@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Venues</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 48rem; padding: 0 1rem; color: #1f2328; }
+    form { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 0.5rem; align-items: end; margin-bottom: 1.5rem; }
+    label { display: grid; gap: 0.25rem; font-size: 0.9rem; }
+    input, button { font: inherit; padding: 0.4rem 0.5rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #d0d7de; }
+    td.capacity, th.capacity { text-align: right; }
+    #error { color: #a40e26; }
+    :focus-visible { outline: 2px solid #0969da; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <h1>Venues</h1>
+
+  <p id="error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+  <form method="post" action="/admin/venues">
+    <label>Name <input id="name" name="name" required maxlength="120" th:value="${name}"></label>
+    <label>City <input id="city" name="city" required maxlength="80" th:value="${city}"></label>
+    <label>Capacity <input id="capacity" name="capacity" required inputmode="numeric" th:value="${capacity}"></label>
+    <button id="add" type="submit">Add venue</button>
+  </form>
+
+  <table id="venues">
+    <thead>
+      <tr><th>Name</th><th>City</th><th class="capacity">Capacity</th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="venue : ${venues}" th:attr="data-id=${venue.id}">
+        <!-- th:text escapes the name; th:utext would render it as HTML (the planted bug). -->
+        <td class="name" th:if="${unescaped}" th:utext="${venue.name}"></td>
+        <td class="name" th:unless="${unescaped}" th:text="${venue.name}"></td>
+        <td class="city" th:text="${venue.city}"></td>
+        <td class="capacity" th:text="${venue.capacity}"></td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>
