@@ -44,6 +44,7 @@ jobs:
       - name: UI tests (Selenium WebDriver, TestNG, headless Chrome)
         run: scripts/mvn-retry.sh -pl ui-tests test -Dui=true -Dbase.url=http://localhost:8080
       - name: Every planted bug is caught by its own test
+        shell: bash # with pipefail, so tee doesn't hide the exit code
         run: scripts/prove-bugs.sh | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Service log
         if: failure()
