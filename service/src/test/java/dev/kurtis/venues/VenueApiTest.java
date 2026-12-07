@@ -1,6 +1,7 @@
 package dev.kurtis.venues;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -9,7 +10,14 @@ import static org.hamcrest.Matchers.matchesPattern;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.parsing.Parser;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
@@ -169,6 +177,50 @@ class VenueApiTest {
         .statusCode(412);
 
     given().get("/venues/{id}", id).then().body("capacity", equalTo(2000));
+  }
+
+  @Test
+  void simultaneousEditsFromTheSameVersionGiveOneWinnerAndStaleAnswersNever500()
+      throws Exception {
+    // Found in the Dec 2026 deep scan (B2). Edits that arrive together can all
+    // pass the version check before any of them commits; JPA's @Version then
+    // stops all but one, and that refusal must be a 412 like any stale edit.
+    int editors = 8;
+    ExecutorService pool = Executors.newFixedThreadPool(editors);
+    try {
+      for (int round = 0; round < 10; round++) {
+        long id = create("Abravanel Hall " + round, 2_800);
+        String etag = given().get("/venues/{id}", id).then().extract().header("ETag");
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<Integer>> answers = new ArrayList<>();
+        for (int i = 0; i < editors; i++) {
+          int capacity = 2_000 + i;
+          answers.add(
+              pool.submit(
+                  () -> {
+                    go.await();
+                    return given()
+                        .contentType(ContentType.JSON)
+                        .header("If-Match", etag)
+                        .body("{\"capacity\":" + capacity + "}")
+                        .when()
+                        .put("/venues/{id}/capacity", id)
+                        .then()
+                        .extract()
+                        .statusCode();
+                  }));
+        }
+        go.countDown();
+        List<Integer> statuses = new ArrayList<>();
+        for (Future<Integer> answer : answers) {
+          statuses.add(answer.get(30, TimeUnit.SECONDS));
+        }
+        assertThat(statuses).as("round %d: %s", round, statuses).containsOnly(200, 412);
+        assertThat(statuses).as("round %d: %s", round, statuses).containsOnlyOnce(200);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
   }
 
   @Test
