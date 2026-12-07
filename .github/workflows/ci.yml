@@ -41,6 +41,12 @@ jobs:
           nohup java -jar service/target/venue-service-1.0.0.jar > /tmp/service.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/admin/venues > /dev/null && break; sleep 1; done
           curl -sf localhost:8080/admin/venues > /dev/null || { cat /tmp/service.log; exit 1; }
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: "2.4.0"
+      - name: Load test (k6), including ten edits from the same version at once
+        shell: bash
+        run: k6 run --summary-export /tmp/k6-summary.json perf/venues.js | tee /tmp/k6.txt
       - name: UI tests (Selenium WebDriver, TestNG, headless Chrome)
         run: scripts/mvn-retry.sh -pl ui-tests test -Dui=true -Dbase.url=http://localhost:8080
       - name: Every planted bug is caught by its own test
@@ -56,6 +62,7 @@ jobs:
           path: |
             service/target/surefire-reports
             ui-tests/target/surefire-reports
+            /tmp/k6-summary.json
           retention-days: 14
 
   lint:
