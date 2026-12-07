@@ -28,8 +28,7 @@ jobs:
           cache: false
       - name: Install OSV-Scanner
         run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.0
-      - name: Maven packages in pom.xml
-        run: osv-scanner scan source --lockfile=pom.xml
+      # The root pom.xml is only the parent: it declares no dependencies.
       - name: Maven packages in service/pom.xml
         run: osv-scanner scan source --lockfile=service/pom.xml
       - name: Maven packages in ui-tests/pom.xml
