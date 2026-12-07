@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -102,5 +103,17 @@ public class VenueApi {
   @ExceptionHandler(VenueErrors.Stale.class)
   ProblemDetail stale(VenueErrors.Stale e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_FAILED, e.getMessage());
+  }
+
+  /**
+   * Edits that arrive together can all pass the version check before any commits; JPA's
+   * {@code @Version} then refuses all but the first. That refusal is the same stale edit, so it
+   * gets the same 412, not a 500 (found in the Dec 2026 deep scan).
+   */
+  @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+  ProblemDetail collided(ObjectOptimisticLockingFailureException e) {
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.PRECONDITION_FAILED,
+        "someone else changed this venue at the same moment; get it again and retry");
   }
 }
