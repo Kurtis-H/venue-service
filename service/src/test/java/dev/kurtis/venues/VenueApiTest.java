@@ -224,6 +224,74 @@ class VenueApiTest {
   }
 
   @Test
+  void anEditThatKeepsTheSameCapacityStillMovesTheVersionOn() {
+    // Found by the k6 contention test (Dec 2026). An edit that changed nothing left the
+    // version where it was, so a second edit from the same version could also succeed.
+    long id = create("Eccles Theater", 2_500);
+    String before = given().get("/venues/{id}", id).then().extract().header("ETag");
+    String after =
+        given()
+            .contentType(ContentType.JSON)
+            .header("If-Match", before)
+            .body("{\"capacity\":2500}")
+            .when()
+            .put("/venues/{id}/capacity", id)
+            .then()
+            .statusCode(200)
+            .extract()
+            .header("ETag");
+    assertThat(after).as("ETag after a same-value edit").isNotEqualTo(before);
+    given()
+        .contentType(ContentType.JSON)
+        .header("If-Match", before)
+        .body("{\"capacity\":2600}")
+        .when()
+        .put("/venues/{id}/capacity", id)
+        .then()
+        .statusCode(412);
+  }
+
+  @Test
+  void simultaneousEditsWhereSomeKeepTheCapacityStillGiveOneWinner() throws Exception {
+    int editors = 8;
+    ExecutorService pool = Executors.newFixedThreadPool(editors);
+    try {
+      for (int round = 0; round < 10; round++) {
+        long id = create("Capitol Theatre " + round, 1_200);
+        String etag = given().get("/venues/{id}", id).then().extract().header("ETag");
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<Integer>> answers = new ArrayList<>();
+        for (int i = 0; i < editors; i++) {
+          int capacity = i % 2 == 0 ? 1_200 : 1_300 + i; // half send the capacity it already has
+          answers.add(
+              pool.submit(
+                  () -> {
+                    go.await();
+                    return given()
+                        .contentType(ContentType.JSON)
+                        .header("If-Match", etag)
+                        .body("{\"capacity\":" + capacity + "}")
+                        .when()
+                        .put("/venues/{id}/capacity", id)
+                        .then()
+                        .extract()
+                        .statusCode();
+                  }));
+        }
+        go.countDown();
+        List<Integer> statuses = new ArrayList<>();
+        for (Future<Integer> answer : answers) {
+          statuses.add(answer.get(30, TimeUnit.SECONDS));
+        }
+        assertThat(statuses).as("round %d: %s", round, statuses).containsOnly(200, 412);
+        assertThat(statuses).as("round %d: %s", round, statuses).containsOnlyOnce(200);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
   void anUpdateWithoutIfMatchIsRefused() {
     long id = create("Rose Wagner", 500);
 

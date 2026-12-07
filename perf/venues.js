@@ -9,7 +9,6 @@ import { check } from "k6";
 import { Counter } from "k6/metrics";
 
 const BASE = __ENV.BASE || "http://localhost:8080";
-const CITY = `Load-${Date.now()}`;
 const JSON_HEADERS = { "Content-Type": "application/json" };
 // 412 is a correct answer to a stale edit, not a failure.
 http.setResponseCallback(http.expectedStatuses(200, 201, 412));
@@ -32,21 +31,23 @@ export const options = {
 };
 
 export function setup() {
+  // Made here, once: init code runs in every VU, so a name made there differs per VU.
+  const city = `Load-${Date.now()}`;
   const ids = [];
   for (let i = 0; i < 20; i++) {
-    const r = http.post(`${BASE}/venues`, JSON.stringify({ name: `Hall ${i}`, city: CITY, capacity: 500 }), { headers: JSON_HEADERS });
+    const r = http.post(`${BASE}/venues`, JSON.stringify({ name: `Hall ${i}`, city, capacity: 500 }), { headers: JSON_HEADERS });
     check(r, { "setup venue created": (res) => res.status === 201 });
     ids.push(r.json("id"));
   }
-  return { ids };
+  return { ids, city };
 }
 
 const pick = (ids) => ids[Math.floor(Math.random() * ids.length)];
 
-export function browse({ ids }) {
+export function browse({ ids, city }) {
   const one = http.get(`${BASE}/venues/${pick(ids)}`, { tags: { name: "GET /venues/{id}" } });
   check(one, { "venue read": (r) => r.status === 200 && r.headers.Etag !== undefined });
-  const city = http.get(`${BASE}/venues?city=${encodeURIComponent(CITY)}`, { tags: { name: "GET /venues?city" } });
+  const city = http.get(`${BASE}/venues?city=${encodeURIComponent(city)}`, { tags: { name: "GET /venues?city" } });
   check(city, { "city lists all 20": (r) => r.status === 200 && r.json().length === 20 });
 }
 

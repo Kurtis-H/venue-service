@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 declare -A API_BUGS=(
   [zero-capacity]="zeroCapacityIsRejected anUpdateIsValidatedLikeACreate"
   [city-case]="citySearchIgnoresCase"
-  [lost-update]="aStaleUpdateIsRejectedInsteadOfOverwritingANewerOne simultaneousEditsFromTheSameVersionGiveOneWinnerAndStaleAnswersNever500"
+  [lost-update]="aStaleUpdateIsRejectedInsteadOfOverwritingANewerOne simultaneousEditsFromTheSameVersionGiveOneWinnerAndStaleAnswersNever500 anEditThatKeepsTheSameCapacityStillMovesTheVersionOn simultaneousEditsWhereSomeKeepTheCapacityStillGiveOneWinner"
   [missing-404]="anUnknownVenueIsNotFound"
 )
 UI_BUG=unescaped-name
