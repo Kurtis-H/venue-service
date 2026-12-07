@@ -47,8 +47,8 @@ const pick = (ids) => ids[Math.floor(Math.random() * ids.length)];
 export function browse({ ids, city }) {
   const one = http.get(`${BASE}/venues/${pick(ids)}`, { tags: { name: "GET /venues/{id}" } });
   check(one, { "venue read": (r) => r.status === 200 && r.headers.Etag !== undefined });
-  const city = http.get(`${BASE}/venues?city=${encodeURIComponent(city)}`, { tags: { name: "GET /venues?city" } });
-  check(city, { "city lists all 20": (r) => r.status === 200 && r.json().length === 20 });
+  const listed = http.get(`${BASE}/venues?city=${encodeURIComponent(city)}`, { tags: { name: "GET /venues?city" } });
+  check(listed, { "city lists all 20": (r) => r.status === 200 && r.json().length === 20 });
 }
 
 export function edit({ ids }) {
