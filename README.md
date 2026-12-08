@@ -34,21 +34,45 @@ Each bug is a mistake real services make, switched on with `APP_BUGS` ([`Bugs.ja
 |---|---|---|
 | `zero-capacity` | Off by one: a capacity of 0 is accepted | `zeroCapacityIsRejected`, `anUpdateIsValidatedLikeACreate` |
 | `city-case` | City search is case-sensitive | `citySearchIgnoresCase` |
-| `lost-update` | `If-Match` is ignored, so a stale save overwrites a newer one | `aStaleUpdateIsRejectedInsteadOfOverwritingANewerOne` |
+| `lost-update` | `If-Match` is ignored, so a stale save overwrites a newer one | the stale-update test and the three simultaneous-edit tests |
 | `missing-404` | An unknown id dereferences null: `500` instead of `404` | `anUnknownVenueIsNotFound` |
 | `unescaped-name` | The admin page renders names as HTML (stored XSS) | `aNameIsShownAsTextNotRunAsHtml` (Selenium) |
 
-From the first CI run: 32 unit and API tests and 3 UI tests pass, and each bug fails exactly its own tests:
+From the latest CI run: 35 unit and API tests and 3 UI tests pass, and each bug fails exactly its own tests:
 
 | Bug | Failed | Still passed |
 |---|---|---:|
-| `zero-capacity` | `anUpdateIsValidatedLikeACreate`, `zeroCapacityIsRejected` | 7 of 9 API tests |
-| `city-case` | `citySearchIgnoresCase` | 8 of 9 |
-| `lost-update` | `aStaleUpdateIsRejectedInsteadOfOverwritingANewerOne` | 8 of 9 |
-| `missing-404` | `anUnknownVenueIsNotFound` | 8 of 9 |
+| `zero-capacity` | `anUpdateIsValidatedLikeACreate`, `zeroCapacityIsRejected` | 10 of 12 API tests |
+| `city-case` | `citySearchIgnoresCase` | 11 of 12 |
+| `lost-update` | `aStaleUpdateIsRejectedInsteadOfOverwritingANewerOne`, `anEditThatKeepsTheSameCapacityStillMovesTheVersionOn`, and both simultaneous-edit tests | 8 of 12 |
+| `missing-404` | `anUnknownVenueIsNotFound` | 11 of 12 |
 | `unescaped-name` | `aNameIsShownAsTextNotRunAsHtml` | 2 of 3 UI tests |
 
 The database deliberately has no `CHECK` on capacity, so the service is the only guard, as with a real off-by-one that reaches production.
+
+## Load test, and the lost update it found
+
+[`perf/venues.js`](perf/venues.js) runs in CI against the started service, using three k6 scenarios at once:
+
+- browsing: 60 a second, reading one venue and listing a city;
+- editing: 10 a second, read then write with `If-Match`;
+- contention: four users, each reading one venue's `ETag` and sending ten edits with it in parallel.
+
+Every contention batch is checked: only 200 or 412 may come back, and at most one edit may win.
+
+**The first run failed.** Latency was well inside budget and nothing returned a 500, but 70% of contention batches had more than one winner (5,739 of 8,205). The API test for simultaneous edits had passed every time, because each of its editors sent a new capacity. The load test repeated values, so some edits set the capacity the venue already had. That kind of edit passed the version check in Java, then JPA wrote nothing for it, so nothing collided with the real edit, and both clients got 200.
+
+The fix followed the usual order:
+
+1. Two tests that fail on the bug went in first, on their own commit, and CI went red. CI's first round had four winners: `[200, 200, 200, 412, 200, 412, 412, 412]`.
+2. The fix is a single conditional `UPDATE ... SET capacity = ?, version = version + 1 WHERE id = ? AND version = ?`. Zero rows means the edit is stale and gets a 412, and the version moves on even when nothing else changes.
+
+| Run | Batches with two or more winners | p95 browse / edit / contention |
+|---|---:|---|
+| Before the fix | 5,739 of 8,205 (70%) | 21 / 22 / 16 ms |
+| After the fix | 0 (11,390 batches, one winner each) | 18 / 22 / 12 ms |
+
+The second run made about 131,000 requests in 40 seconds, with no failed requests.
 
 ## Run it
 

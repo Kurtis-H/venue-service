@@ -55,6 +55,12 @@ public class VenueService {
   /**
    * Changes the capacity only if the client saw the latest version. Without this check, two
    * people editing the same venue silently overwrite each other (a lost update).
+   *
+   * <p>The check and the write are one conditional UPDATE that always moves the version on.
+   * Found by the k6 contention test (Dec 2026): checking in Java and leaving the version to
+   * JPA let an edit that set the capacity it already had succeed alongside a real one from
+   * the same version. JPA wrote nothing for it, so nothing conflicted, and its client was told
+   * 200 with a capacity that had just been overwritten.
    */
   @Transactional
   public Venue changeCapacity(long id, Integer capacity, long expectedVersion) {
@@ -63,11 +69,16 @@ public class VenueService {
             problem -> {
               throw new VenueErrors.Invalid(problem);
             });
-    Venue venue = get(id);
-    if (!bugs.on(Bugs.LOST_UPDATE) && venue.getVersion() != expectedVersion) {
+    if (bugs.on(Bugs.LOST_UPDATE)) {
+      Venue venue = get(id);
+      venue.setCapacity(capacity);
+      return venues.saveAndFlush(venue);
+    }
+    int changed = venues.changeCapacityIfVersion(id, capacity, expectedVersion);
+    Venue venue = get(id); // 404 for an unknown id
+    if (changed == 0) {
       throw new VenueErrors.Stale(venue.getVersion(), expectedVersion);
     }
-    venue.setCapacity(capacity);
-    return venues.saveAndFlush(venue); // flush, so the returned version is the new one
+    return venue;
   }
 }
