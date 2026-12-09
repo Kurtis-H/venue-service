@@ -49,6 +49,18 @@ jobs:
         run: k6 run --summary-export /tmp/k6-summary.json perf/venues.js | tee /tmp/k6.txt
       - name: UI tests (Selenium WebDriver, TestNG, headless Chrome)
         run: scripts/mvn-retry.sh -pl ui-tests test -Dui=true -Dbase.url=http://localhost:8080
+      # Schemathesis reads the API's own description (generated from the controllers) and
+      # sends generated requests, valid and deliberately invalid. Any 500 fails the job.
+      # After the UI tests, so the venues it creates can't affect theirs.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Schemathesis - no generated request gets a 500
+        run: |
+          pip install --quiet "schemathesis==4.34.2"
+          schemathesis run http://localhost:8080/v3/api-docs \
+            --checks not_a_server_error --max-examples 100 \
+            --report junit --report-junit-path /tmp/schemathesis.xml
       - name: Hunt flaky tests across recent runs (flaky-hunter)
         # Keeps the last 30 runs' reports in the Actions cache and flags tests that
         # flip between pass and fail; the count is left as a notice on this check run.
