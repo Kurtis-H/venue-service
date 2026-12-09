@@ -136,26 +136,26 @@ class VenueApiTest {
   }
 
   @Test
-  void aMalformedContentTypeIsTheClientsMistakeNotA500() throws Exception {
-    // Found by Schemathesis (Dec 2026): Spring tries to read any multipart/form-data request
-    // as an upload, and one with no boundary failed with a 500 on every endpoint.
+  void aMultipartRequestIsUnsupportedNotA500() throws Exception {
+    // Found by Schemathesis (Dec 2026): Spring tried to read any multipart/form-data request
+    // as an upload, and one with no boundary failed with a 500 on every endpoint. The API
+    // takes no uploads: a body it can't read is 415, and a GET ignores the header.
     long id = create("Hall", 100);
     assertThat(rawStatus("POST", "/venues", "multipart/form-data", json("Hall", city, 10)))
-        .isEqualTo(400);
-    assertThat(rawStatus("GET", "/venues/" + id, "multipart/form-data", "")).isEqualTo(400);
+        .isEqualTo(415);
     assertThat(rawStatus("PUT", "/venues/" + id + "/capacity", "multipart/form-data", "{}"))
-        .isEqualTo(400);
+        .isEqualTo(415);
+    assertThat(rawStatus("GET", "/venues/" + id, "multipart/form-data", "")).isEqualTo(200);
   }
 
   @Test
   void aMalformedFormBodyIsTheClientsMistakeNotA500() throws Exception {
     // Found by Schemathesis (Dec 2026): Tomcat refuses a form body like "=0.0" (a value with
-    // no name) when Spring reads it for a PUT, and that refusal surfaced as a 500.
+    // no name) when it's read, and that refusal surfaced as a 500.
     long id = create("Hall", 100);
-    assertThat(
-            rawStatus(
-                "PUT", "/venues/" + id + "/capacity", "application/x-www-form-urlencoded", "=0.0"))
-        .isBetween(400, 499);
+    String form = "application/x-www-form-urlencoded";
+    assertThat(rawStatus("PUT", "/venues/" + id + "/capacity", form, "=0.0")).isBetween(400, 499);
+    assertThat(rawStatus("POST", "/venues", form, "=0.0")).isBetween(400, 499);
   }
 
   @Test
