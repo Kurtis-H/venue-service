@@ -74,6 +74,21 @@ The fix followed the usual order:
 
 The second run made about 131,000 requests in 40 seconds, with no failed requests.
 
+## Mutation testing
+
+The planted bugs prove the tests catch the bugs I thought of. [PIT](https://pitest.org/) checks the rest: it makes small changes to the service, such as flipping a `>` or returning null, and requires a test to fail for each one. CI fails below 85%; today 60 of 65 mutants are killed (92%).
+
+The first run found a gap. The city length test checked 81 characters but never 80, so the limit could change from `>` to `>=` with every test still passing. The test now checks the boundary itself.
+
+The 5 survivors are known:
+- three are inside planted-bug branches, which only run with a bug switched on;
+- one is the venue list behind the admin page, which the Selenium tests in `ui-tests/` cover (PIT runs only the service's own tests);
+- one is the handler for two edits committing at the same instant, which the k6 contention test reaches but a unit test can't do reliably.
+
+```bash
+cd service && mvn test-compile org.pitest:pitest-maven:mutationCoverage   # report in target/pit-reports
+```
+
 ## Run it
 
 Needs Java 21, Maven, and Docker (for Testcontainers).
