@@ -42,6 +42,9 @@ public class VenueService {
 
   @Transactional(readOnly = true)
   public List<Venue> inCity(String city) {
+    if (VenueRules.hasControlCharacter(city)) {
+      return List.of(); // no venue can be in a city like that, and Postgres won't compare a NUL
+    }
     return bugs.on(Bugs.CITY_CASE)
         ? venues.findByCityOrderByName(city.strip())
         : venues.findByCityIgnoreCaseOrderByName(city.strip());
