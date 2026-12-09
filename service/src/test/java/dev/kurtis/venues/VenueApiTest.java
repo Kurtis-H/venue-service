@@ -149,6 +149,20 @@ class VenueApiTest {
   }
 
   @Test
+  void responsesTellBrowsersNotToSniffOrShareThem() {
+    // Found by ZAP's API scan (Dec 2026): neither header was sent.
+    long id = create("Hall", 100);
+    for (var response :
+        List.of(
+            given().when().get("/venues/" + id),
+            given().when().get("/venues/999999999"),
+            given().urlEncodingEnabled(true).when().get("/venues?city=" + city))) {
+      response.then().header("X-Content-Type-Options", "nosniff");
+      response.then().header("Cross-Origin-Resource-Policy", "same-origin");
+    }
+  }
+
+  @Test
   void aCitySearchWithANulFindsNothingInsteadOfFailing() {
     given()
         .urlEncodingEnabled(false)
