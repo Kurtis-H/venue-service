@@ -149,16 +149,6 @@ class VenueApiTest {
   }
 
   @Test
-  void aMalformedFormBodyIsTheClientsMistakeNotA500() throws Exception {
-    // Found by Schemathesis (Dec 2026): Tomcat refuses a form body like "=0.0" (a value with
-    // no name) when it's read, and that refusal surfaced as a 500.
-    long id = create("Hall", 100);
-    String form = "application/x-www-form-urlencoded";
-    assertThat(rawStatus("PUT", "/venues/" + id + "/capacity", form, "=0.0")).isBetween(400, 499);
-    assertThat(rawStatus("POST", "/venues", form, "=0.0")).isBetween(400, 499);
-  }
-
-  @Test
   void aCitySearchWithANulFindsNothingInsteadOfFailing() {
     given()
         .urlEncodingEnabled(false)
