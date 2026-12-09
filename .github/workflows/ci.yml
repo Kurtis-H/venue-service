@@ -61,6 +61,20 @@ jobs:
       - name: Every planted bug is caught by its own test
         shell: bash # with pipefail, so tee doesn't hide the exit code
         run: scripts/prove-bugs.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      # Schemathesis reads the API's own description (generated from the controllers) and
+      # sends generated requests, valid and deliberately invalid. Any 500 fails the job.
+      # Last, after the UI tests and the planted-bug runs share this database: its
+      # venues have generated names, and under the unescaped-name bug those broke the
+      # admin page for an unrelated test.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Schemathesis - no generated request gets a 500
+        run: |
+          pip install --quiet "schemathesis==4.34.2"
+          schemathesis run http://localhost:8080/v3/api-docs \
+            --checks not_a_server_error --max-examples 100 \
+            --report junit --report-junit-path /tmp/schemathesis.xml
       - name: Service log
         if: failure()
         run: cat /tmp/service.log /tmp/prove-*.log 2>/dev/null | tail -200

@@ -123,6 +123,31 @@ class VenueApiTest {
         .body("detail", containsString("city can't contain control characters"));
   }
 
+  /** A request sent exactly as given: REST Assured would add a multipart boundary itself. */
+  private int rawStatus(String method, String path, String contentType, String body) throws Exception {
+    var request =
+        java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + port + path))
+            .header("Content-Type", contentType)
+            .method(method, java.net.http.HttpRequest.BodyPublishers.ofString(body))
+            .build();
+    try (var http = java.net.http.HttpClient.newHttpClient()) {
+      return http.send(request, java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+  }
+
+  @Test
+  void aMultipartRequestIsUnsupportedNotA500() throws Exception {
+    // Found by Schemathesis (Dec 2026): Spring tried to read any multipart/form-data request
+    // as an upload, and one with no boundary failed with a 500 on every endpoint. The API
+    // takes no uploads: a body it can't read is 415, and a GET ignores the header.
+    long id = create("Hall", 100);
+    assertThat(rawStatus("POST", "/venues", "multipart/form-data", json("Hall", city, 10)))
+        .isEqualTo(415);
+    assertThat(rawStatus("PUT", "/venues/" + id + "/capacity", "multipart/form-data", "{}"))
+        .isEqualTo(415);
+    assertThat(rawStatus("GET", "/venues/" + id, "multipart/form-data", "")).isEqualTo(200);
+  }
+
   @Test
   void aCitySearchWithANulFindsNothingInsteadOfFailing() {
     given()
