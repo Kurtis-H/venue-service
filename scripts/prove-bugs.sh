@@ -14,7 +14,7 @@ declare -A API_BUGS=(
 UI_BUG=unescaped-name
 # The accessibility tests catch it too: the escaping test's injected <img> becomes a real
 # image with no alt text, which axe-core reports.
-UI_TESTS="aNameIsShownAsTextNotRunAsHtml theListOfVenues aRefusedAddWithItsError"
+UI_TESTS=(aNameIsShownAsTextNotRunAsHtml theListOfVenues aRefusedAddWithItsError)
 
 failures=0
 echo "| Bug | Result |"
@@ -47,8 +47,7 @@ rm -rf ui-tests/target/surefire-reports
 if scripts/mvn-retry.sh -q -pl ui-tests test -Dui=true -Dbase.url=http://localhost:8081 > /tmp/prove-ui.log 2>&1; then
   echo "| \`$UI_BUG\` | **missed**: every test passed |"
   failures=$((failures + 1))
-# shellcheck disable=SC2086
-elif detail=$(python3 scripts/check_report.py ui-tests/target/surefire-reports $UI_TESTS); then
+elif detail=$(python3 scripts/check_report.py ui-tests/target/surefire-reports "${UI_TESTS[@]}"); then
   echo "| \`$UI_BUG\` | caught${detail#*caught} |"
 else
   echo "| \`$UI_BUG\` | **wrong tests failed** |"
