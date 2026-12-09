@@ -46,6 +46,11 @@ jobs:
           k6-version: "2.4.0"
       - name: Load test (k6), including ten edits from the same version at once
         shell: bash
+        env:
+          # k6's own dashboard, exported as one HTML file at the end (no server kept running).
+          K6_WEB_DASHBOARD: "true"
+          K6_WEB_DASHBOARD_PORT: "-1"
+          K6_WEB_DASHBOARD_EXPORT: /tmp/k6-report.html
         run: k6 run --summary-export /tmp/k6-summary.json perf/venues.js | tee /tmp/k6.txt
       - name: UI tests (Selenium WebDriver, TestNG, headless Chrome)
         run: scripts/mvn-retry.sh -pl ui-tests test -Dui=true -Dbase.url=http://localhost:8080
@@ -86,6 +91,7 @@ jobs:
             service/target/surefire-reports
             ui-tests/target/surefire-reports
             /tmp/k6-summary.json
+            /tmp/k6-report.html
           retention-days: 14
 
   lint:
