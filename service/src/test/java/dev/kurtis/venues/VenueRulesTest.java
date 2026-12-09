@@ -51,6 +51,9 @@ class VenueRulesTest {
   @Test
   void aCityIsRequiredAndLimitedTo80Characters() {
     assertThat(VenueRules.problem("Hall", " ", 100)).contains("city is required");
+    // The boundary itself: without this, ">" could become ">=" and nothing would fail
+    // (a surviving PIT mutant).
+    assertThat(VenueRules.problem("Hall", "y".repeat(80), 100)).isEmpty();
     assertThat(VenueRules.problem("Hall", "y".repeat(81), 100))
         .contains("city must be at most 80 characters");
   }
