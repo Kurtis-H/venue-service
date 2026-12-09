@@ -102,6 +102,39 @@ class VenueApiTest {
   }
 
   @Test
+  void aNameOrCityWithAControlCharacterIsRefusedNotA500() {
+    // Found by the generated-input scan (Dec 2026): JSON can carry a NUL (\\u0000),
+    // Java keeps it, and Postgres refuses to store it, so the request failed with a 500.
+    given()
+        .contentType(ContentType.JSON)
+        .body(json("Hall\\u0000Two", city, 100))
+        .when()
+        .post("/venues")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("name can't contain control characters"));
+    given()
+        .contentType(ContentType.JSON)
+        .body(json("Hall", "Pro\\u0007vo", 100))
+        .when()
+        .post("/venues")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("city can't contain control characters"));
+  }
+
+  @Test
+  void aCitySearchWithANulFindsNothingInsteadOfFailing() {
+    given()
+        .urlEncodingEnabled(false)
+        .when()
+        .get("/venues?city=Provo%00")
+        .then()
+        .statusCode(200)
+        .body("size()", equalTo(0));
+  }
+
+  @Test
   void capacityOverTheMaximumIsRejected() {
     given()
         .contentType(ContentType.JSON)
