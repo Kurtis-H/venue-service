@@ -95,7 +95,7 @@ jobs:
           cache: maven
       - name: Mutate the service and run its tests against each change
         working-directory: service
-        run: mvn -ntp -q test-compile org.pitest:pitest-maven:mutationCoverage -Dthreshold=${{ vars.PIT_THRESHOLD || '0' }}
+        run: mvn -ntp -q test-compile org.pitest:pitest-maven:mutationCoverage -Dthreshold=85
       - name: Score and surviving mutants
         if: always()
         shell: bash

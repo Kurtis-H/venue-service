@@ -86,9 +86,11 @@
           <targetClasses>
             <param>dev.kurtis.venues.*</param>
           </targetClasses>
-          <!-- The planted-bug switches and the app's entry point aren't behaviour to test. -->
+          <!-- The planted-bug switches and the app's entry point aren't behaviour to test.
+               The admin page is tested by Selenium in ui-tests/, which PIT doesn't run. -->
           <excludedClasses>
             <param>dev.kurtis.venues.Bugs</param>
+            <param>dev.kurtis.venues.AdminPage</param>
             <param>dev.kurtis.venues.VenueServiceApplication</param>
           </excludedClasses>
           <targetTests>
