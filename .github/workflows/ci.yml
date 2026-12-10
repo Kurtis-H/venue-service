@@ -67,7 +67,7 @@ jobs:
         # Before the planted-bug runs below: they rerun the tests against broken builds
         # and replace the surefire reports, so only these are the real run's.
         if: always()
-        uses: Kurtis-H/quality-dashboard/report@9f90813785f638742060b79ad68b13466ae5264e # Kurtis-H/quality-dashboard#18
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
         with:
           results: |
             junit Unit and API tests: service/target/surefire-reports/TEST-*.xml
@@ -105,7 +105,7 @@ jobs:
           retention-days: 14
       - name: Report results to the quality dashboard
         if: always()
-        uses: Kurtis-H/quality-dashboard/report@9f90813785f638742060b79ad68b13466ae5264e # Kurtis-H/quality-dashboard#18
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
         with:
           results: |
             junit API fuzzing (Schemathesis): /tmp/schemathesis.xml
@@ -165,7 +165,7 @@ jobs:
           retention-days: 14
       - name: Report results to the quality dashboard
         if: always()
-        uses: Kurtis-H/quality-dashboard/report@9f90813785f638742060b79ad68b13466ae5264e # Kurtis-H/quality-dashboard#18
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
         with:
           results: |
             pit Mutation score (PIT): service/target/pit-reports/mutations.xml
