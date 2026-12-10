@@ -93,6 +93,15 @@ jobs:
             /tmp/k6-summary.json
             /tmp/k6-report.html
           retention-days: 14
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@9f90813785f638742060b79ad68b13466ae5264e # Kurtis-H/quality-dashboard#18
+        with:
+          results: |
+            junit Unit and API tests: service/target/surefire-reports/TEST-*.xml
+            junit UI tests (Selenium): ui-tests/target/surefire-reports/TEST-*.xml
+            junit API fuzzing (Schemathesis): /tmp/schemathesis.xml
+            k6 Load test (k6): /tmp/k6-summary.json
 
   lint:
     name: Scripts
@@ -147,3 +156,9 @@ jobs:
           name: pit-report
           path: service/target/pit-reports
           retention-days: 14
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@9f90813785f638742060b79ad68b13466ae5264e # Kurtis-H/quality-dashboard#18
+        with:
+          results: |
+            pit Mutation score (PIT): service/target/pit-reports/mutations.xml
