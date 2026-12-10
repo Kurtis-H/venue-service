@@ -63,6 +63,16 @@ jobs:
           junit: service/target/surefire-reports/*.xml ui-tests/target/surefire-reports/*.xml
           run-per-dir: "true"
           cache-key-prefix: flaky-venue-service
+      - name: Report results to the quality dashboard
+        # Before the planted-bug runs below: they rerun the tests against broken builds
+        # and replace the surefire reports, so only these are the real run's.
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
+        with:
+          results: |
+            junit Unit and API tests: service/target/surefire-reports/TEST-*.xml
+            junit UI tests (Selenium): ui-tests/target/surefire-reports/TEST-*.xml
+            k6 Load test (k6): /tmp/k6-summary.json
       - name: Every planted bug is caught by its own test
         shell: bash # with pipefail, so tee doesn't hide the exit code
         run: scripts/prove-bugs.sh | tee -a "$GITHUB_STEP_SUMMARY"
@@ -93,6 +103,12 @@ jobs:
             /tmp/k6-summary.json
             /tmp/k6-report.html
           retention-days: 14
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
+        with:
+          results: |
+            junit API fuzzing (Schemathesis): /tmp/schemathesis.xml
 
   lint:
     name: Scripts
@@ -147,3 +163,9 @@ jobs:
           name: pit-report
           path: service/target/pit-reports
           retention-days: 14
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
+        with:
+          results: |
+            pit Mutation score (PIT): service/target/pit-reports/mutations.xml
